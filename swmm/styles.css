@@ -975,6 +975,13 @@ details.warnings summary { cursor: pointer; font-size: 10px; font-weight: 700; c
     gap: 6px;
   }
 
+  .toast { display: none; }
+  .toast.error {
+    display: block;
+    top: calc(100px + env(safe-area-inset-top));
+    max-width: 92vw;
+  }
+
   .brand { display: none; }
 
   .toolbar {
