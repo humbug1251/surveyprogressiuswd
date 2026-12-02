@@ -28,6 +28,25 @@ The basemap will not load without an internet connection, but the layer controls
 
 ---
 
+## SWMM viewer
+
+The **SWMM Models** link in the header opens `/swmm/`, a static, browser-based
+SWMM viewer for the Meerut Brahmapuri–Rithani models:
+
+- `Proposed` and `Existing` scenarios
+- OpenSWMM 6.0 alpha compiled to WebAssembly; the simulation runs entirely in
+  the browser (no Python or server-side simulation)
+- results are parsed in-browser with `swmm-io`
+- node depth/capacity animation, link flow, HGL profiles, subcatchment
+  imperviousness choropleth, charts, comparison and result tables
+- `.rpt` and `.out` downloads are generated from browser memory
+
+The viewer files live under `swmm/` and are completely static. To update a model,
+replace `swmm/models/<id>/model.inp` and `swmm/models/<id>/model.json` (the latter
+is the parsed network metadata used by the map).
+
+---
+
 ## 2. Current data status
 
 | City | WPR | GIS layers | Overall progress | Notes |
