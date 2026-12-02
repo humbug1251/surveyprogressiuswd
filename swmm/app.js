@@ -36,6 +36,7 @@ const state = {
   twoDImages: [],
   twoDFrame: -1,
   twoDCurrentUrl: null,
+  twoDSavedSubs: null,
   mapModelKey: null,
 };
 
@@ -926,6 +927,12 @@ async function load2DManifest(meta) {
   state.twoD = null;
   state.twoDModelId = null;
   state.layers.twoD = false;
+  if (state.twoDSavedSubs) {
+    state.layers.subs = true;
+    $('#lyr-subs').checked = true;
+    state.twoDSavedSubs = null;
+    applyLayerVisibility();
+  }
   $('#lyr-2d').checked = false;
   $('#lyr-2d-row').classList.add('hidden');
   $('#legend-2d').classList.add('hidden');
@@ -2533,12 +2540,19 @@ function bindEvents() {
     state.layers.twoD = e.target.checked;
     if (e.target.checked) {
       if (state.layers.subs) {
+        state.twoDSavedSubs = true;
         state.layers.subs = false;
         $('#lyr-subs').checked = false;
         applyLayerVisibility();
       }
       ensure2DLayer();
     } else {
+      if (state.twoDSavedSubs) {
+        state.layers.subs = true;
+        $('#lyr-subs').checked = true;
+        state.twoDSavedSubs = null;
+        applyLayerVisibility();
+      }
       update2DFrame();
     }
     updateFrame();
