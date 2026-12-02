@@ -1,0 +1,22 @@
+{
+  "models": [
+    {
+      "id": "proposed",
+      "name": "Brahmapuri–Rithani · Proposed",
+      "file": "model.inp",
+      "folder": "Meerut",
+      "group": "Meerut",
+      "sizeKB": 197.8,
+      "modified": "proposed"
+    },
+    {
+      "id": "existing",
+      "name": "Brahmapuri–Rithani · Existing",
+      "file": "model.inp",
+      "folder": "Meerut",
+      "group": "Meerut",
+      "sizeKB": 197.1,
+      "modified": "existing"
+    }
+  ]
+}

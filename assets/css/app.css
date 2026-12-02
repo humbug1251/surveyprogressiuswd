@@ -415,6 +415,21 @@ p {
   color: rgba(247, 243, 233, 0.62);
 }
 
+a.topbar-chip {
+  text-decoration: none;
+}
+
+a.topbar-chip:hover {
+  color: #f7f3e9;
+}
+
+.swmm-link {
+  padding: 4px 8px;
+  border: 1px solid rgba(247, 243, 233, 0.24);
+  border-radius: 999px;
+  color: #f7f3e9;
+}
+
 .live-dot {
   display: inline-block;
   flex: none;
