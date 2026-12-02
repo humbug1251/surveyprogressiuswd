@@ -55,6 +55,10 @@ body {
   font-size: 13px;
   line-height: 1.4;
   overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
 button, input, select { font: inherit; color: inherit; }
@@ -68,6 +72,7 @@ button { cursor: pointer; }
 
 .topbar {
   height: var(--topbar);
+  flex: none;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -167,6 +172,9 @@ button { cursor: pointer; }
 .btn.ghost:hover:not(:disabled) { background: var(--paper); }
 .btn.wide { width: 100%; }
 
+.options-btn { gap: 6px; padding: 0 10px; }
+.sheet-run { margin: 2px 0 8px; }
+
 #btn-runs { margin-left: auto; }
 #run-count {
   min-width: 16px;
@@ -201,7 +209,8 @@ button { cursor: pointer; }
 /* ---------------------------------------------------------------- */
 
 .app {
-  height: calc(100vh - var(--topbar));
+  flex: 1;
+  height: auto;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -756,6 +765,15 @@ details.warnings summary { cursor: pointer; font-size: 10px; font-weight: 700; c
 /* Popovers                                                          */
 /* ---------------------------------------------------------------- */
 
+.popover-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(11, 31, 42, 0.45);
+  backdrop-filter: blur(2px);
+}
+
 .popover {
   position: fixed;
   z-index: 1200;
@@ -897,25 +915,94 @@ details.warnings summary { cursor: pointer; font-size: 10px; font-weight: 700; c
   .engine-switch button { padding: 0 6px; }
   #btn-runs { margin-left: 0; }
   .model-chip { max-width: calc(100% - 150px); }
-  .map-tools { top: 54px; }
-  .inspector { top: 92px; }
+  .map-tools { top: 64px; }
+  .inspector { top: 102px; }
   .map-legend { display: none; }
   .timeline { width: calc(100% - 16px); }
   .stats-strip { overflow-x: auto; }
   .stat { padding: 0 10px; }
+
+  .popover-backdrop:not(.hidden) { display: block; }
+
+  .popover {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: min(82dvh, 680px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    border-radius: 16px;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+    box-shadow: 0 -12px 40px rgba(11, 31, 42, 0.25);
+  }
+
   #pop-info, #pop-layers, #pop-run, #pop-runs {
     top: auto;
     left: 8px;
     right: 8px;
     bottom: 8px;
     width: auto;
-    max-height: 70vh;
-    overflow: auto;
   }
+
+  .pop-head h3 { font-size: 10.5px; }
+  .pop-close { width: 32px; height: 32px; font-size: 18px; }
+  .popover .field { font-size: 11px; margin-bottom: 12px; }
+  .popover .field select,
+  .popover .field input {
+    height: 42px;
+    font-size: 14px;
+    border-radius: 9px;
+    padding: 0 10px;
+  }
+  .popover .check { font-size: 13.5px; padding: 7px 0; margin-bottom: 2px; }
+  .popover .check input { width: 18px; height: 18px; }
+  .popover .btn { height: 42px; font-size: 13px; }
+  .popover .mini { font-size: 11px; }
 }
 
 @media (max-width: 900px) {
   .engine-label { display: none; }
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .brand { display: none; }
+
+  .toolbar {
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "model model runs"
+      "engine run options";
+    gap: 6px;
+  }
+
+  #model-select {
+    grid-area: model;
+    width: 100%;
+    max-width: none;
+    height: 36px;
+  }
+
+  #btn-runs {
+    grid-area: runs;
+    margin: 0;
+    height: 36px;
+  }
+
+  .engine-switch { grid-area: engine; height: 36px; }
+  #btn-run { grid-area: run; height: 36px; width: 100%; margin: 0; }
+  #btn-run-options { grid-area: options; height: 36px; margin: 0; }
 }
 
 @media (max-width: 640px) {

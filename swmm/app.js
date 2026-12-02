@@ -2253,6 +2253,7 @@ function openPopover(id) {
   const el = document.getElementById(id);
   if (!el) return;
   el.classList.remove('hidden');
+  $('#pop-backdrop').classList.remove('hidden');
   state.openPopover = id;
 }
 
@@ -2261,6 +2262,7 @@ function closePopover() {
     const el = document.getElementById(state.openPopover);
     if (el) el.classList.add('hidden');
   }
+  $('#pop-backdrop').classList.add('hidden');
   state.openPopover = null;
 }
 
@@ -2322,6 +2324,10 @@ function bindEvents() {
   $('#btn-run').addEventListener('click', runSimulation);
 
   $('#btn-run-options').addEventListener('click', () => togglePopover('pop-run'));
+  $('#btn-run-sheet').addEventListener('click', () => {
+    closePopover();
+    runSimulation();
+  });
   $('#btn-runs').addEventListener('click', () => { renderRuns(); togglePopover('pop-runs'); });
   $('#btn-info').addEventListener('click', () => togglePopover('pop-info'));
   $('#btn-layers').addEventListener('click', () => togglePopover('pop-layers'));
@@ -2409,7 +2415,10 @@ async function init() {
   chart = new TimeChart($('#chart'), $('#chart-tip'));
   profileChart = new ProfileChart($('#profile'), $('#profile-tip'));
   bindEvents();
-  if (STATIC_MODE) $('#btn-upload').classList.add('hidden');
+  if (STATIC_MODE) {
+    $('#btn-upload').classList.add('hidden');
+    $('#run-options-note').textContent = 'Runs locally in this browser with the SWMM WebAssembly engine.';
+  }
   $('#utm-zone').value = state.utmZone;
   $('#basemap-select').value = state.basemap;
 
