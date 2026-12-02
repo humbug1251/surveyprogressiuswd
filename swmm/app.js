@@ -584,11 +584,26 @@ class ProfileChart {
       ctx.lineTo(xOf(l.x1), yOf(l.downCrown));
       ctx.lineTo(xOf(l.x1), yOf(l.downInv));
       ctx.closePath();
-      ctx.fillStyle = l.selected ? 'rgba(199,125,42,0.24)' : 'rgba(124,139,147,0.15)';
+      ctx.fillStyle = l.selected ? 'rgba(199,125,42,0.14)' : 'rgba(124,139,147,0.12)';
       ctx.fill();
       ctx.strokeStyle = l.selected ? '#c77d2a' : '#8fa1a8';
       ctx.lineWidth = l.selected ? 2 : 1;
       ctx.stroke();
+    }
+
+    // water depth inside conduits
+    for (const l of d.links) {
+      const upWater = Math.min(l.upCrown, Math.max(l.upInv, l.upHgl));
+      const downWater = Math.min(l.downCrown, Math.max(l.downInv, l.downHgl));
+      if (upWater - l.upInv < 0.005 && downWater - l.downInv < 0.005) continue;
+      ctx.beginPath();
+      ctx.moveTo(xOf(l.x0), yOf(l.upInv));
+      ctx.lineTo(xOf(l.x0), yOf(upWater));
+      ctx.lineTo(xOf(l.x1), yOf(downWater));
+      ctx.lineTo(xOf(l.x1), yOf(l.downInv));
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(56,189,248,0.42)';
+      ctx.fill();
     }
 
     // rim / ground line
@@ -625,8 +640,8 @@ class ProfileChart {
       if (i === 0) ctx.moveTo(px, py);
       else ctx.lineTo(px, py);
     });
-    ctx.strokeStyle = 'rgba(15,118,110,0.45)';
-    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(30,58,138,0.82)';
+    ctx.lineWidth = 1.3;
     ctx.setLineDash([4, 3]);
     ctx.stroke();
     ctx.setLineDash([]);
@@ -796,6 +811,10 @@ function buildProfileData(meta, linkId, run, timeIdx) {
     const upInv = offsetMode === 'ELEVATION' ? inOff : (Number(from.invert) || 0) + inOff;
     const downInv = offsetMode === 'ELEVATION' ? outOff : (Number(to.invert) || 0) + outOff;
     const geom = parseFloat(l.geom1) || 0;
+    const fromVals = timeDepth(l.from);
+    const toVals = timeDepth(l.to);
+    const upHgl = (Number(from.invert) || 0) + fromVals.depth;
+    const downHgl = (Number(to.invert) || 0) + toVals.depth;
     links.push({
       link: l,
       x0: x,
@@ -804,6 +823,8 @@ function buildProfileData(meta, linkId, run, timeIdx) {
       downInv,
       upCrown: upInv + geom,
       downCrown: downInv + geom,
+      upHgl,
+      downHgl,
       selected: l.id === linkId,
     });
     x += len;
@@ -2167,7 +2188,7 @@ function updateViewToggle(show) {
 function profileLegendHtml() {
   const items = [
     ['HGL', '#0f766e', false],
-    ['Max HGL', 'rgba(15,118,110,0.55)', true],
+    ['Max HGL', 'rgba(30,58,138,0.82)', true],
     ['Rim', '#a08a68', true],
     ['Invert', '#40555f', false],
   ];
