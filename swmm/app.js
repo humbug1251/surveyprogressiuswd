@@ -30,7 +30,12 @@ const state = {
   utmZone: Number(localStorage.getItem('swmm-viewer-utm-zone')) || 43,
   basemap: localStorage.getItem('swmm-viewer-basemap') || 'esri',
   isGeo: false,
-  layers: { nodes: true, links: true, subs: true },
+  layers: { nodes: true, links: true, subs: true, twoD: false },
+  twoD: null,
+  twoDModelId: null,
+  twoDImages: [],
+  twoDFrame: -1,
+  twoDCurrentUrl: null,
   mapModelKey: null,
 };
 
@@ -47,6 +52,8 @@ let profileChart = null;
 let loadToken = 0;
 let wasmWorker = null;
 let wasmPending = null;
+let twoDOverlay = null;
+let twoDOutlineLayer = null;
 
 /* ------------------------------------------------------------------ */
 /* UTM -> WGS84                                                        */
@@ -845,6 +852,7 @@ function initMap() {
   baseLayers[state.basemap].addTo(map);
 
   map.createPane('subcatchPane').style.zIndex = 350;
+  map.createPane('twoDPane').style.zIndex = 370;
   map.createPane('linkPane').style.zIndex = 400;
   map.createPane('nodePane').style.zIndex = 450;
 
@@ -882,6 +890,121 @@ function applyLayerVisibility() {
 
 function mapModel() {
   return state.activeRun ? state.activeRun.meta : state.model;
+}
+
+function clear2DLayer() {
+  if (twoDOverlay && map && map.hasLayer(twoDOverlay)) map.removeLayer(twoDOverlay);
+  if (twoDOutlineLayer && map && map.hasLayer(twoDOutlineLayer)) map.removeLayer(twoDOutlineLayer);
+  twoDOverlay = null;
+  twoDOutlineLayer = null;
+  state.twoDImages = [];
+  state.twoDFrame = -1;
+  state.twoDCurrentUrl = null;
+}
+
+function twoDFrameUrl(index) {
+  if (!state.twoD) return null;
+  return state.twoD.base + state.twoD.framePattern.replace('{index:03d}', String(index).padStart(3, '0'));
+}
+
+async function load2DManifest(meta) {
+  if (!STATIC_MODE || !meta || !meta.twoD) {
+    clear2DLayer();
+    state.twoD = null;
+    state.twoDModelId = null;
+    $('#lyr-2d-row').classList.add('hidden');
+    $('#legend-2d').classList.add('hidden');
+    updateMapLegend();
+    return;
+  }
+  if (state.twoD && state.twoDModelId === meta.id) {
+    $('#lyr-2d-row').classList.remove('hidden');
+    return;
+  }
+
+  clear2DLayer();
+  state.twoD = null;
+  state.twoDModelId = null;
+  state.layers.twoD = false;
+  $('#lyr-2d').checked = false;
+  $('#lyr-2d-row').classList.add('hidden');
+  $('#legend-2d').classList.add('hidden');
+
+  try {
+    const base = `models/${encodeURIComponent(meta.id)}/2d/`;
+    const res = await fetch(base + 'manifest.json');
+    if (!res.ok) {
+      updateMapLegend();
+      return;
+    }
+    const manifest = await res.json();
+    state.twoD = { ...manifest, base };
+    state.twoDModelId = meta.id;
+    state.twoDFrame = -1;
+    state.twoDImages = [];
+    $('#lyr-2d-row').classList.remove('hidden');
+    $('#legend-2d-max').textContent = `${fmtNum(manifest.maxDepth, 2)} m`;
+    if (state.layers.twoD) ensure2DLayer();
+    updateMapLegend();
+  } catch (error) {
+    // No 2D results for this model.
+  }
+}
+
+function ensure2DLayer() {
+  if (!state.twoD || !map) return;
+  if (!twoDOverlay) {
+    twoDOverlay = L.imageOverlay(twoDFrameUrl(0), state.twoD.bounds, {
+      pane: 'twoDPane',
+      opacity: 0.84,
+      interactive: false,
+      className: 'two-d-overlay',
+    });
+    twoDOutlineLayer = L.imageOverlay(state.twoD.base + state.twoD.outline, state.twoD.bounds, {
+      pane: 'twoDPane',
+      opacity: 0.72,
+      interactive: false,
+      className: 'two-d-outline',
+    });
+    twoDOverlay.addTo(map);
+    twoDOutlineLayer.addTo(map);
+    for (let i = 0; i < state.twoD.frames; i += 1) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = twoDFrameUrl(i);
+      state.twoDImages.push(img);
+    }
+    state.twoDFrame = -1;
+  }
+  update2DFrame();
+}
+
+function update2DFrame() {
+  if (!state.twoD || !twoDOverlay) return;
+  if (!state.layers.twoD) {
+    if (map && map.hasLayer(twoDOverlay)) map.removeLayer(twoDOverlay);
+    if (map && map.hasLayer(twoDOutlineLayer)) map.removeLayer(twoDOutlineLayer);
+    return;
+  }
+  if (!map.hasLayer(twoDOverlay)) twoDOverlay.addTo(map);
+  if (!map.hasLayer(twoDOutlineLayer)) twoDOutlineLayer.addTo(map);
+
+  let url = state.twoD.base + state.twoD.maxImage;
+  const run = state.activeRun;
+  if (run && run.meta.id === state.twoDModelId) {
+    const t = run.result.times[Math.min(state.timeIdx, run.result.times.length - 1)];
+    const idx = Math.max(0, Math.min(state.twoD.frames - 1, Math.round(t / state.twoD.step) - 1));
+    url = twoDFrameUrl(idx);
+    state.twoDFrame = idx;
+    if (idx + 1 < state.twoD.frames) {
+      const next = new Image();
+      next.src = twoDFrameUrl(idx + 1);
+    }
+  }
+  if (state.twoDCurrentUrl !== url) {
+    twoDOverlay.setUrl(url);
+    state.twoDCurrentUrl = url;
+  }
 }
 
 function buildMap() {
@@ -1151,6 +1274,7 @@ async function loadModel(modelId) {
     setModelButtons();
     buildMap();
     renderResultsVisibility();
+    load2DManifest(meta);
     renderRuns();
     setTab('overview');
   } catch (err) {
@@ -1555,6 +1679,7 @@ function activateRun(run, opts = {}) {
 
   if (!opts.skipMap) buildMap();
   renderResultsVisibility();
+  load2DManifest(run.meta);
   renderRuns();
   updateTimeUI();
   setTab(state.tab === 'data' ? 'data' : state.tab);
@@ -1639,9 +1764,11 @@ function updateMapLegend() {
   const hasRun = !!state.activeRun;
   const hasSubs = !!(state.model && state.model.subcatchments && state.model.subcatchments.length)
     && state.layers.subs;
+  const has2D = !!state.twoD && state.layers.twoD;
   $('#legend-node').classList.toggle('hidden', !hasRun);
   $('#legend-sub').classList.toggle('hidden', !hasSubs);
-  $('#map-legend').classList.toggle('hidden', !hasRun && !hasSubs);
+  $('#legend-2d').classList.toggle('hidden', !has2D);
+  $('#map-legend').classList.toggle('hidden', !hasRun && !hasSubs && !has2D);
 }
 
 function renderResultsVisibility() {
@@ -1764,6 +1891,7 @@ function updateTimeUI() {
   $('#time-sub').textContent = `${dayAt(sec)} · +${hhmm(sec)}`;
   chart.setCursor(sec);
   if (profileVisible()) renderProfile();
+  if (state.twoD) update2DFrame();
   updateInspector();
 }
 
@@ -2390,6 +2518,21 @@ function bindEvents() {
   $('#lyr-subs').addEventListener('change', (e) => {
     state.layers.subs = e.target.checked;
     applyLayerVisibility();
+    updateMapLegend();
+  });
+
+  $('#lyr-2d').addEventListener('change', (e) => {
+    state.layers.twoD = e.target.checked;
+    if (e.target.checked) {
+      if (state.layers.subs) {
+        state.layers.subs = false;
+        $('#lyr-subs').checked = false;
+        applyLayerVisibility();
+      }
+      ensure2DLayer();
+    } else {
+      update2DFrame();
+    }
     updateMapLegend();
   });
 

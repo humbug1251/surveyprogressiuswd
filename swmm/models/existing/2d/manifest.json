@@ -1,0 +1,19 @@
+{
+  "label": "2D flood cells \u2014 Existing",
+  "frames": 96,
+  "step": 900,
+  "maxDepth": 1.629,
+  "bounds": [
+    [
+      28.934656426393005,
+      77.65798489537097
+    ],
+    [
+      28.97629488739733,
+      77.69151701441791
+    ]
+  ],
+  "framePattern": "depth-{index:03d}.webp",
+  "maxImage": "depth-max.webp",
+  "outline": "outline.webp"
+}

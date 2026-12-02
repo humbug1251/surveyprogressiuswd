@@ -348,6 +348,10 @@ button { cursor: pointer; }
   background: linear-gradient(90deg, #2f9e76 0%, #a8d08d 25%, #e8d46a 50%, #e8a05a 75%, #c2455e 100%);
 }
 
+.legend-bar.flood2d {
+  background: linear-gradient(90deg, #c6e2f0 0%, #6baed6 30%, #2171b5 62%, #08306b 84%, #4a148c 100%);
+}
+
 .legend-sub {
   margin-top: 7px;
   padding-top: 7px;
