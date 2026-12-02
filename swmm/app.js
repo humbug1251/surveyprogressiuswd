@@ -9,7 +9,7 @@ const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const PALETTE = ['#0f766e', '#c77d2a', '#6d5aa8', '#c2455e', '#2f7d5a', '#3a7ca5'];
 
 const STATIC_MODE = !!window.SWMM_STATIC;
-const ASSET_BASE = STATIC_MODE ? '' : '/static';
+const ASSET_BASE = STATIC_MODE ? '.' : '/static';
 
 const state = {
   models: [],
