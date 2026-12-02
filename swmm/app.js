@@ -1793,18 +1793,24 @@ function updateFrame() {
   const nodeById = new Map(meta.nodes.map((n) => [n.id, n]));
 
   if (!run) {
+    const focus = state.layers.twoD;
     nodeLayers.forEach((marker, id) => {
       const node = nodeById.get(id);
       const isOut = node && node.type === 'outfall';
       marker.setStyle({
-        radius: isOut ? 5 : 2.7,
+        radius: isOut ? (focus ? 2.4 : 5) : (focus ? 1.7 : 2.7),
         color: isOut ? '#0b1f2a' : '#2f5d6b',
-        weight: isOut ? 2 : 1,
+        weight: isOut ? (focus ? 1 : 2) : 1,
         fillColor: isOut ? '#0b1f2a' : '#9fc3d0',
-        fillOpacity: 0.9,
+        fillOpacity: focus ? 0.18 : 0.9,
+        opacity: focus ? 0.32 : 1,
       });
     });
-    linkLayers.forEach((line) => line.setStyle({ color: '#9db4bd', weight: 1.3, opacity: 0.9 }));
+    linkLayers.forEach((line) => line.setStyle({
+      color: '#9db4bd',
+      weight: focus ? 0.8 : 1.3,
+      opacity: focus ? 0.3 : 0.9,
+    }));
     subLayers.forEach((poly) => poly.setStyle({
       color: '#3d2f1e',
       weight: 1.35,
@@ -1821,6 +1827,7 @@ function updateFrame() {
   const floods = result.nodeFlood[t] || [];
   const flows = result.linkFlow[t] || [];
   const flowPeak = Math.max(result.summary.peakLinkFlow, 1e-9);
+  const focus = state.layers.twoD;
 
   for (const [id, marker] of nodeLayers) {
     const i = run.nodeIndex.get(id);
@@ -1835,11 +1842,12 @@ function updateFrame() {
     const radius = baseR + Math.min(4, 4.5 * Math.sqrt(Math.max(0, ratio)));
     const selected = state.selection && state.selection.type === 'node' && state.selection.id === id;
     marker.setStyle({
-      radius: flood > 0.0005 ? radius + 2 : radius,
+      radius: focus ? Math.min(2.6, radius) : (flood > 0.0005 ? radius + 2 : radius),
       color: selected ? '#0b1f2a' : (flood > 0.0005 ? '#8c1d33' : (isOut ? '#0b1f2a' : '#2f5d6b')),
       weight: selected ? 3 : (flood > 0.0005 ? 2.5 : (isOut ? 2 : 1)),
       fillColor: flood > 0.0005 ? '#c2455e' : (d > 0.005 ? depthColor(ratio) : (isOut ? '#0b1f2a' : '#9fc3d0')),
-      fillOpacity: flood > 0.0005 ? 0.95 : 0.9,
+      fillOpacity: focus ? 0.22 : (flood > 0.0005 ? 0.95 : 0.9),
+      opacity: focus ? 0.38 : 1,
     });
   }
 
@@ -1851,8 +1859,8 @@ function updateFrame() {
     const selected = state.selection && state.selection.type === 'link' && state.selection.id === id;
     line.setStyle({
       color: selected ? '#0b1f2a' : (q > 0.0005 ? flowColor(norm) : '#b9cbd2'),
-      weight: selected ? 4 : 1 + 3 * Math.sqrt(Math.max(0, Math.min(1, norm))),
-      opacity: 0.92,
+      weight: focus ? 0.8 : (selected ? 4 : 1 + 3 * Math.sqrt(Math.max(0, Math.min(1, norm)))),
+      opacity: focus ? 0.32 : 0.92,
     });
   }
 
@@ -2533,6 +2541,7 @@ function bindEvents() {
     } else {
       update2DFrame();
     }
+    updateFrame();
     updateMapLegend();
   });
 

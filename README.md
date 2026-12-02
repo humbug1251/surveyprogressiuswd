@@ -39,6 +39,8 @@ SWMM viewer for the Meerut Brahmapuri–Rithani models:
 - results are parsed in-browser with `swmm-io`
 - node depth/capacity animation, link flow, HGL profiles, subcatchment
   imperviousness choropleth, charts, comparison and result tables
+- animated PCSWMM **2D flood-cell depth layer** for the Existing scenario
+  (96 × 15-minute frames from the 30 Oct 2026 2D run, 0–1.63 m depth)
 - `.rpt` and `.out` downloads are generated from browser memory
 
 The viewer files live under `swmm/` and are completely static. To update a model,
